@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>दक्षिणकाली नगरपालिका - फ्लो चार्ट</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Kalimati', 'Noto Sans Devanagari', sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+    }
+    .chart-node {
+      width: 100%;
+      min-width: 0;
+      max-width: 320px;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.45);
+      transition: box-shadow 160ms ease, border-color 160ms ease;
+    }
+    .chart-node:hover {
+      box-shadow: 0 10px 22px -14px rgba(15, 23, 42, 0.4);
+    }
+    .chart-node h3 {
+      min-height: 2.5em;
+      font-size: 0.95rem;
+    }
+    .chart-node label {
+      color: #475569;
+      font-weight: 600;
+    }
+    .chart-node input {
+      min-height: 36px;
+      font-size: 0.8rem;
+    }
+    .chart-node input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    #chiefNode .chart-node {
+      max-width: 480px;
+      border-color: #93c5fd;
+      border-top-color: #1d4ed8;
+      border-top-width: 5px;
+      background: linear-gradient(135deg, #eff6ff, #fff 72%);
+    }
+    .chart-connector {
+      position: relative;
+      width: 3px;
+      height: 34px;
+      background: #94a3b8;
+      margin: 0 auto;
+    }
+    .chart-connector::after {
+      content: "";
+      position: absolute;
+      left: -4px;
+      bottom: -1px;
+      width: 10px;
+      height: 10px;
+      border-right: 2px solid #64748b;
+      border-bottom: 2px solid #64748b;
+      transform: rotate(45deg);
+    }
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      align-items: start;
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+    }
+    .branch-column {
+      min-width: 0;
+      border: 1px solid #dbe3ee;
+      border-top: 4px solid #2563eb;
+      border-radius: 18px;
+      background: #fff;
+      padding: 16px 14px;
+      box-shadow: 0 8px 24px -20px rgba(15, 23, 42, 0.5);
+    }
+    .level-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .level-link::before,
+    .level-link::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #cbd5e1;
+    }
+    .chart-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 18px 12px 28px;
+    }
+    .subgroup {
+      min-width: 0;
+      border: 1px solid #fecaca;
+      border-top: 3px solid #b91c1c;
+      border-radius: 14px;
+      background: #fff7f7;
+      padding: 12px;
+    }
+    .unit-node {
+      border: 1px solid #a7f3d0;
+      border-left: 4px solid #059669;
+      border-radius: 10px;
+      background: #ecfdf5;
+      padding: 10px;
+    }
+    .sub-node {
+      border: 1px solid #fecaca;
+      border-left: 4px solid #b91c1c;
+      border-radius: 10px;
+      background: #fef2f2;
+      padding: 10px;
+    }
+    .branch-section-heading {
+      max-width: 1480px;
+      margin: 4px auto 0;
+      padding: 0 18px;
+    }
+    @media (max-width: 700px) {
+      .branch-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding: 14px 10px 24px;
+      }
+      .branch-column {
+        padding: 14px 12px;
+      }
+      .chart-node {
+        max-width: none;
+      }
+      .branch-section-heading {
+        padding: 0 12px;
+      }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .chart-row { overflow: visible; }
+      .branch-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 8px 0;
+      }
+      .branch-column {
+        break-inside: avoid;
+        padding: 8px;
+        box-shadow: none;
+      }
+      .chart-node {
+        max-width: none;
+        padding: 8px;
+        box-shadow: none;
+      }
+      .chart-node input {
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="bg-white border-b-4 border-red-700 shadow-sm sticky top-0 z-40 no-print">
+    <div class="max-w-[1500px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold text-red-700">दक्षिणकाली नगरपालिका</p>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-blue-900">सांगठनिक फ्लो चार्ट</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="expandAll()" class="px-3 py-2 rounded-lg bg-blue-50 text-blue-900 border border-blue-200 text-sm">सबै खोल्नुहोस्</button>
+        <button onclick="window.print()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm">
+          <i class="fa-solid fa-print mr-1"></i> प्रिन्ट / PDF
+        </button>
+        <a href="index.html" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-sm no-underline">
+          <i class="fa-solid fa-eye mr-1"></i> अर्को पृष्ठमा चार्ट हेर्नुहोस्
+        </a>
+      </div>
+    </div>
+    <nav class="bg-slate-900 text-white">
+      <div id="branchNav" class="max-w-[1500px] mx-auto px-4 py-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs"></div>
+    </nav>
+  </header>
+
+  <main class="max-w-[1500px] mx-auto px-3 sm:px-5 py-6">
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm mb-5 p-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-blue-900">प्र.प्र.अ. → शाखा → उपशाखा → इकाई / अन्य</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            यस पृष्ठमा पदनाम, तह तथा पदधारीको नाम भर्नुहोस्; अर्को पृष्ठको संगठन संरचनामा परिवर्तन स्वतः देखिन्छ।
+            <span id="saveStatus" role="status" aria-live="polite" class="ml-1 text-emerald-700 font-medium">प्रविष्टि गर्न तयार</span>
+          </p>
+        </div>
+        <button id="resetLabels" class="no-print px-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm">सुरुवाती मान पुनर्स्थापना</button>
+      </div>
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div id="flowChart" class="py-4"></div>
+    </section>
+  </main>
+
+  <div id="loadError" class="hidden max-w-xl mx-auto mt-10 p-5 rounded-xl border border-red-200 bg-red-50 text-red-800 text-center">
+    संगठन संरचना डेटा पढ्न सकिएन। कृपया index.html सहित यो पेजलाई वेब सर्भरबाट खोल्नुहोस्।
+  </div>
+
+  <script>
+    const storageKey = 'dakshinkali_flow_chart_labels';
+    let data = [];
+    let savedLabels = {};
+
+    try {
+      savedLabels = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    } catch (_) {
+      savedLabels = {};
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+    }
+
+    function childrenOf(id) {
+      return data.filter(item => item.parentId === id);
+    }
+
+    function getMainBranches() {
+      const nepaliDigits = '०१२३४५६७८९';
+      const branchNumber = item => Number(item.code.replace(/[०-९]/g, digit => nepaliDigits.indexOf(digit)));
+      return data
+        .filter(item => item.type === 'main')
+        .sort((a, b) => branchNumber(a) - branchNumber(b));
+    }
+
+    function navigationLabel(item) {
+      return String(item.shortNav || item.title).replace(/^[०-९0-9]+(?:\.[०-९0-9]+)*\.?\s*/, '');
+    }
+
+    function labelValue(item, field) {
+      const base = field === 'position' ? item.position : item.levelService;
+      return savedLabels[item.id]?.[field] ?? base;
+    }
+
+    function personValue(item) {
+      return savedLabels[item.id]?.person || '';
+    }
+
+    function saveLabel(input) {
+      const id = input.dataset.id;
+      const field = input.dataset.field;
+      if (!savedLabels[id]) savedLabels[id] = {};
+      savedLabels[id][field] = input.value;
+      const status = document.getElementById('saveStatus');
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(savedLabels));
+        status.textContent = 'परिवर्तन यसै ब्राउजरमा सुरक्षित भयो';
+        status.className = 'ml-1 text-emerald-700 font-medium';
+      } catch (error) {
+        console.error('चार्ट विवरण सुरक्षित गर्न सकिएन।', error);
+        status.textContent = 'सुरक्षित गर्न सकिएन; ब्राउजर भण्डारण अनुमति जाँच्नुहोस्';
+        status.className = 'ml-1 text-red-700 font-medium';
+      }
+    }
+
+    function cardNode(item, type) {
+      const typeLabel = item.id === '1' ? 'शीर्ष नेतृत्व' : type === 'main' ? 'मुख्य शाखा' : type === 'sub' ? 'उपशाखा' : 'इकाई / अन्य';
+      const borderClass = type === 'main' ? 'border-blue-700' : type === 'sub' ? 'border-red-700' : 'border-emerald-600';
+      const nodeClass = type === 'sub' ? 'sub-node' : type === 'unit' ? 'unit-node' : 'chart-node';
+      return `
+        <div class="${nodeClass} ${type === 'main' ? 'chart-node border-t-4 ' + borderClass : ''} bg-white">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold ${type === 'main' ? 'text-blue-800' : type === 'sub' ? 'text-red-700' : 'text-emerald-700'}">${escapeHtml(item.code)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${typeLabel}</span>
+          </div>
+          <h3 class="font-bold text-sm leading-snug mb-2">${escapeHtml(item.title)}</h3>
+          <label class="block text-[11px] text-slate-500 mb-1">पद नाम</label>
+          <input data-id="${escapeHtml(item.id)}" data-field="position" value="${escapeHtml(labelValue(item, 'position'))}" oninput="saveLabel(this)"
+            class="w-full mb-2 px-2 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <label class="block text-[11px] text-slate-500 mb-1">तह</label>
+          <input data-id="${escapeHtml(item.id)}" data-field="levelService" value="${escapeHtml(labelValue(item, 'levelService'))}" oninput="saveLabel(this)"
+            class="w-full mb-2 px-2 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <label class="block text-[11px] text-slate-500 mb-1">पदधारीको नाम</label>
+          <input data-id="${escapeHtml(item.id)}" data-field="person" value="${escapeHtml(personValue(item))}" oninput="saveLabel(this)"
+            placeholder="नाम लेख्नुहोस्" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        </div>`;
+    }
+
+    function renderNode(item) {
+      const subItems = childrenOf(item.id).filter(child => child.type === 'sub');
+      const directUnits = childrenOf(item.id).filter(child => child.type !== 'sub');
+      let html = `
+        <div id="node-${item.id}" class="branch-column flex flex-col items-center">
+          ${cardNode(item, item.type)}
+          ${(subItems.length || directUnits.length) ? '<div class="level-link w-full"><span>विभाजन</span></div>' : ''}
+      `;
+
+      if (subItems.length) {
+        html += '<div class="w-full space-y-3">';
+        subItems.forEach(sub => {
+          const grandChildren = childrenOf(sub.id);
+          html += `
+            <div class="subgroup">
+              ${cardNode(sub, 'sub')}
+              ${grandChildren.length ? '<div class="level-link"><span>इकाई / अन्य</span></div>' : ''}
+              ${grandChildren.length ? `<div class="mt-2 space-y-2">${grandChildren.map(child => cardNode(child, child.type)).join('')}</div>` : ''}
+            </div>`;
+        });
+        html += '</div>';
+      }
+
+      if (directUnits.length) {
+        html += `<div class="${subItems.length ? 'level-link w-full' : 'level-link w-full'}"><span>इकाई / अन्य</span></div><div class="w-full space-y-2">`;
+        html += directUnits.map(unit => cardNode(unit, 'unit')).join('');
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderChart() {
+      const chief = data.find(item => item.id === '1');
+      const branches = getMainBranches().filter(item => item.id !== '1');
+      let html = `
+        <div id="chiefNode" class="flex flex-col items-center px-3">
+          ${chief ? cardNode(chief, 'main') : ''}
+          ${chief ? '<div class="chart-connector"></div>' : ''}
+        </div>
+        <div class="branch-section-heading flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800">शाखा तथा मातहतका इकाईहरू</h2>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-600">
+              <span><i class="fa-solid fa-circle text-blue-600 text-[8px] mr-1"></i>मुख्य शाखा</span>
+              <span><i class="fa-solid fa-circle text-red-600 text-[8px] mr-1"></i>उपशाखा</span>
+              <span><i class="fa-solid fa-circle text-emerald-600 text-[8px] mr-1"></i>इकाई</span>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-slate-500">${branches.length} मुख्य शाखा</span>
+        </div>
+        <div class="branch-grid">${branches.map(branch => renderNode(branch)).join('')}</div>`;
+      document.getElementById('flowChart').innerHTML = html;
+      renderNav(branches);
+    }
+
+    function renderNav(branches) {
+      const nav = document.getElementById('branchNav');
+      nav.innerHTML = `
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="w-full min-w-0 px-2 py-1.5 rounded-lg bg-red-700 text-white text-center leading-tight">प्र.प्र.अ.</button>
+        ${branches.map(branch => `
+          <button onclick="jumpNode('${branch.id}')" class="w-full min-w-0 px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:bg-blue-800 text-center leading-tight">
+            ${escapeHtml(navigationLabel(branch))}
+          </button>
+        `).join('')}
+      `;
+    }
+
+    function jumpNode(id) {
+      document.getElementById(`node-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'center' });
+    }
+
+    function expandAll() {
+      document.querySelectorAll('#flowChart input').forEach(input => input.classList.remove('hidden'));
+    }
+
+    document.getElementById('resetLabels').addEventListener('click', () => {
+      if (!confirm('फ्लो चार्टका सम्पादन गरिएका पदनाम, तह तथा नाम हटाउने हो?')) return;
+      localStorage.removeItem(storageKey);
+      savedLabels = {};
+      renderChart();
+    });
+
+    try {
+      data = JSON.parse(localStorage.getItem('dakshinkali_flow_chart_data') || '[]');
+    } catch (_) {
+      data = [];
+    }
+
+    if (data.length) {
+      renderChart();
+    } else {
+      fetch('index.html')
+        .then(response => {
+          if (!response.ok) throw new Error('index.html could not be loaded');
+          return response.text();
+        })
+        .then(html => {
+          const match = html.match(/const oAndMData\s*=\s*(\[[\s\S]*?\n\s*\]);/);
+          if (!match) throw new Error('data not found');
+          data = new Function(`return ${match[1]}`)();
+          renderChart();
+        })
+        .catch(error => {
+          console.error(error);
+          document.getElementById('flowChart').classList.add('hidden');
+          document.getElementById('loadError').classList.remove('hidden');
+        });
+    }
+  </script>
+</body>
+</html>
